@@ -15,13 +15,14 @@
 
 #define KILLSLEEP_MS 10
 
-AppRunner::AppRunner(const std::string app, std::vector<std::string> args, std::function<void (Events, size_t)> callback):
+AppRunner::AppRunner(const std::string app, std::vector<std::string> args, std::function<void (Events, int64_t)> callback):
         app_(app), args_(args),
-        pid_(0), launched_(false), 
+        pid_(0), launched_(false),
         stdin_write_fd_(0), stdin_read_fd_(0), 
         stdout_write_fd_(0), stdout_read_fd_(0), 
         stderr_write_fd_(0), stderr_read_fd_(0),
-        params_c_(NULL), monitor_pth_(0), exited_(false), terminated_(false), exit_code_(0),
+        params_c_(NULL), params_count_(0),
+        monitor_pth_(0), exited_(false), terminated_(false), exit_code_(0),
         pidfd_(0), monitor_completed_(false), monitor_stop_ev_(0), callback_(callback) {
     int pipetmp[2];
 
@@ -57,6 +58,7 @@ AppRunner::AppRunner(const std::string app, std::vector<std::string> args, std::
         params_c_[i + 1] = const_cast<char*>(args_[i].c_str());
     }
     params_c_[args_.size() + 1] = NULL;
+    params_count_ = args_.size();
 }
 
 AppRunner::~AppRunner() {

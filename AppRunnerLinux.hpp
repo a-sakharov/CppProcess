@@ -8,7 +8,7 @@ class AppRunner: public IAppRunner {
 public:
     AppRunner() = delete;
     AppRunner(AppRunner&) = delete;
-    AppRunner(const std::string app, std::vector<std::string> args, std::function<void (Events, size_t)> callback);
+    AppRunner(const std::string app, std::vector<std::string> args, std::function<void (Events, int64_t)> callback);
     ~AppRunner();
 
     void Run();
@@ -59,6 +59,7 @@ private:
     bool exited_;
     bool terminated_;
     char **params_c_;
+    int params_count_;
     int exit_code_;
     int term_code_;
 };
