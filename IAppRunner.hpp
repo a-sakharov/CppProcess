@@ -8,9 +8,10 @@ class IAppRunner {
 public:
     enum class Events: int {
         Exited = 0,
-        StdoutAvailable = 1,
-        StderrAvailable = 2,
-        //StdinRequested = 3,
+        Terminated = 1,
+        StdoutAvailable = 2,
+        StderrAvailable = 3,
+        //StdinRequested = 4,
     };
     enum class Signals: int {
         SigInt = 2,
@@ -34,8 +35,11 @@ public:
     virtual void KillWait() = 0;
 
     virtual bool IsAlive() = 0;
+    virtual bool IsExited() = 0;
+    virtual bool IsTerminated() = 0;
     virtual bool WasRunned() = 0;
     virtual int GetExitCode() = 0;
+    virtual int GetTerminationCode() = 0;
 
     virtual size_t ReadStdout(void* buffer, size_t size) = 0;
     virtual size_t ReadStderr(void* buffer, size_t size) = 0;

@@ -16,8 +16,11 @@ public:
     void KillWait();
 
     bool IsAlive();
+    bool IsExited();
+    bool IsTerminated();
     bool WasRunned();
     int GetExitCode();
+    int GetTerminationCode();
 
     size_t ReadStdout(void* buffer, size_t size);
     size_t ReadStderr(void* buffer, size_t size);
@@ -36,7 +39,7 @@ private:
 
     std::string app_;
     std::vector<std::string> args_;
-    std::function<void (Events, size_t)> callback_;
+    std::function<void (Events, int64_t)> callback_;
     
     int stdin_write_fd_;
     int stdin_read_fd_;
@@ -54,6 +57,8 @@ private:
     bool monitor_completed_;
     bool launched_;
     bool exited_;
+    bool terminated_;
     char **params_c_;
     int exit_code_;
+    int term_code_;
 };

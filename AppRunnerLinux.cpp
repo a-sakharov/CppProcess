@@ -21,7 +21,7 @@ AppRunner::AppRunner(const std::string app, std::vector<std::string> args, std::
         stdin_write_fd_(0), stdin_read_fd_(0), 
         stdout_write_fd_(0), stdout_read_fd_(0), 
         stderr_write_fd_(0), stderr_read_fd_(0),
-        params_c_(NULL), monitor_pth_(0), exited_(false), exit_code_(0),
+        params_c_(NULL), monitor_pth_(0), exited_(false), terminated_(false), exit_code_(0),
         pidfd_(0), monitor_completed_(false), monitor_stop_ev_(0), callback_(callback) {
     int pipetmp[2];
 
@@ -106,11 +106,19 @@ bool AppRunner::IsAlive() {
         return false;
     }
 
-    if(exited_) {
+    if(exited_ || terminated_) {
         return false;
     }
 
     return kill(pid_, 0) == 0;
+}
+
+bool AppRunner::IsExited() {
+    return exited_;
+}
+
+bool AppRunner::IsTerminated() {
+    return terminated_;
 }
 
 bool AppRunner::WasRunned() {
@@ -118,11 +126,19 @@ bool AppRunner::WasRunned() {
 }
 
 int AppRunner::GetExitCode() {
-    if(IsAlive()) {
-        throw std::runtime_error("process is still alive");
-    } else {
+    if(!IsAlive() && exited_) {
         return exit_code_;
+    } else {
+        throw std::runtime_error("process not exited");
     }
+}
+
+int AppRunner::GetTerminationCode() {
+    if(!IsAlive() && terminated_) {
+        return term_code_;
+    } else {
+        throw std::runtime_error("process not terminated");
+    }    
 }
 
 void AppRunner::KillWait() {
@@ -303,7 +319,7 @@ intptr_t AppRunner::monitor() {
 
                 case child_event_i:
                 int wstatus;
-                if(waitpid(pid_, &wstatus, WNOHANG) == pid_ && WIFEXITED(wstatus)) {
+                if(waitpid(pid_, &wstatus, WNOHANG) == pid_) {
 #if 0
                     //make shure nothing stuck in pipes
                     if(ioctl(stdout_read_fd_, FIONREAD, &iosize) == 0 && iosize) {
@@ -313,9 +329,19 @@ intptr_t AppRunner::monitor() {
                         callback_(Events::StderrAvailable, iosize);
                     }
 #endif
-                    exit_code_ = WEXITSTATUS(wstatus);
-                    exited_ = true;
-                    callback_(Events::Exited, 0);
+
+                    if(WTERMSIG(wstatus)) {
+                        terminated_ = true;
+                        term_code_ = WTERMSIG(wstatus);
+                        callback_(Events::Terminated, term_code_);
+                    }
+
+                    if(WIFEXITED(wstatus)) {
+                        exited_ = true;
+                        exit_code_ = WEXITSTATUS(wstatus);
+                        callback_(Events::Exited, exit_code_);
+                    }
+
                     return 0;
                 }
                 break;
